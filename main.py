@@ -96,7 +96,17 @@ def _apply_fills(state, batch):
                 _slices[s].append([qty, cost_ps, _n])
         else:
             _alloc_cash[s] += notional
-            _slices[s] = []
+            # Remove only the filled quantity (FIFO), so a partial sell
+            # keeps the remaining slices' cost basis instead of wiping it.
+            remaining = int(f["qty"])
+            while remaining > 0 and _slices[s]:
+                q = _slices[s][0][0]
+                if q <= remaining:
+                    remaining -= q
+                    _slices[s].pop(0)
+                else:
+                    _slices[s][0][0] = q - remaining
+                    remaining = 0
 
 
 def _dev_orders(state, idx):
